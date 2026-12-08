@@ -109,7 +109,9 @@ export async function fetchIndexerDashboard(endpoint: string): Promise<{
     overview,
     blocks: data.blocks?.nodes ?? [],
     extrinsics: data.extrinsics?.nodes ?? [],
-    stakes: data.btcStakes?.nodes ?? [],
+    stakes: (data.btcStakes?.nodes ?? []).map(
+      (s: BtcStakeItem) => ({ ...s, status: s.status ?? "Active" }) satisfies BtcStakeItem
+    ),
   };
 }
 
@@ -130,5 +132,6 @@ export async function fetchIndexerAccount(
   `;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const data = await gqlFetch<any>(endpoint, query, { id: accountId });
-  return data.account ?? null;
+  if (!data.account) return null;
+  return { ...data.account, source: "indexer" } satisfies AccountSummary;
 }
