@@ -56,6 +56,12 @@ function hexToBytes(hex: string): Uint8Array {
   return Uint8Array.from(Buffer.from(hex.replace(/^0x/, ""), "hex"));
 }
 
+/** Bitcoin display order (bitcoind RPC / block explorers show hashes
+ *  byte-reversed relative to the SCALE/internal order stored on-chain). */
+function btcDisplayHex(internalHex: string): string {
+  return u8aToHex(hexToBytes(internalHex).slice().reverse());
+}
+
 function readU32(bytes: Uint8Array, offset: number): number {
   return new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, true);
 }
@@ -74,7 +80,7 @@ function decodePreDigest(bytes: Uint8Array): { authorId?: string; declaredLock?:
   let declaredLock: string | undefined;
   // Option::Some((txid, vout)): variant byte 1, txid(32) + vout(u32 LE) at 33..69.
   if (bytes[32] === 1 && bytes.length >= 69) {
-    const txid = u8aToHex(bytes.slice(33, 65));
+    const txid = btcDisplayHex(u8aToHex(bytes.slice(33, 65)));
     const vout = new DataView(bytes.buffer, bytes.byteOffset + 65, 4).getUint32(0, true);
     declaredLock = `${txid}:${vout}`;
   }
@@ -311,7 +317,9 @@ export class PolkadotLiveClient {
       const [hash, height] = tip as any;
       if (height && !height.isEmpty) {
         latestBtcTipHeight = Number(height);
-        latestBtcTipHash = u8aToHex(hash?.toU8a?.(true) ?? new Uint8Array());
+        latestBtcTipHash = btcDisplayHex(
+          u8aToHex(hash?.toU8a?.(true) ?? new Uint8Array())
+        );
       }
     } catch {
       // pallet not reachable — leave undefined
@@ -379,7 +387,7 @@ export class PolkadotLiveClient {
         const registeredHeight = readU32(v, 112);
         stakes.push({
           id: `${txid}:${vout}`,
-          txid,
+          txid: btcDisplayHex(txid),
           vout,
           accountId: account,
           amountSat,
