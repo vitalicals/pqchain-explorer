@@ -16,7 +16,7 @@ const POW_ENGINE_ID = "pow_";
  * Default number of recent blocks backfilled from RPC on startup
  * (SubQuery remains the source for full history).
  */
-const RECENT_BLOCK_COUNT = 30;
+const RECENT_BLOCK_COUNT = 200;
 
 /** Wire sizes of the on-chain `PqSignature` (`primitives/pq-accounts`). */
 const PQ_PUBLIC_KEY_LEN = 1952;
@@ -151,13 +151,16 @@ export function decodePowDigests(header: any): PowDigestInfo {
 }
 
 /**
- * Manually decode one raw extrinsic. The runtime's `PqSignature` embeds
- * `[u8; 3309]`, which @polkadot/api cannot extract from metadata (its
- * fixed-array limit is 2048) — so the signature block is skipped by wire
- * size and only the call is decoded through the metadata registry.
+ * Manually decode one raw extrinsic. The runtime's `Signature` enum embeds
+ * `[u8; 3309]` / `[u8; 1952]` arrays, which @polkadot/api cannot extract
+ * from metadata (its fixed-array limit is 2048) — so the signature block is
+ * skipped by wire size and only the call is decoded through the metadata
+ * registry.
  *
- * Layout: compactLen ++ versionByte ++ [account(32) ++ publicKey(1952) ++
- * signature(3309) ++ era ++ nonce] ++ call
+ * Layout: compactLen ++ versionByte ++ [account(32) ++ Signature ++ era ++
+ * nonce] ++ call, where Signature is the runtime enum
+ *   0 = Explicit(PqSignature): publicKey(1952) ++ signature(3309)
+ *   1 = OnChain(sig): signature(3309)
  */
 function decodeRawExtrinsic(
   api: ApiPromise,
@@ -175,10 +178,19 @@ function decodeRawExtrinsic(
   const isSigned = (version & 0b1000_0000) !== 0;
   let signer: string | undefined;
   if (isSigned) {
+    o += 1; // MultiAddress variant byte (Id = 0x00)
     signer = u8aToHex(raw.slice(o, o + 32)); // AccountId32 sender
     o += 32;
-    o += PQ_PUBLIC_KEY_LEN; // PqSignature.public_key
-    o += PQ_SIGNATURE_LEN; // PqSignature.signature
+    const sigVariant = raw[o];
+    if (sigVariant === 0) {
+      // Explicit(PqSignature): publicKey(1952) ++ signature(3309)
+      o += 1 + PQ_PUBLIC_KEY_LEN + PQ_SIGNATURE_LEN;
+    } else if (sigVariant === 1) {
+      // OnChain(signature)
+      o += 1 + PQ_SIGNATURE_LEN;
+    } else {
+      throw new Error(`unknown Signature variant ${sigVariant}`);
+    }
     // Era: one byte when immortal (0x00), two bytes when mortal.
     o += raw[o] === 0 ? 1 : 2;
     o = readCompact(raw, o).offset; // nonce

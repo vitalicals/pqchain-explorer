@@ -22,8 +22,8 @@ const RPC_WS_URL = String(
     "ws://127.0.0.1:9944"
 );
 
-const MAX_LISTED_BLOCKS = 60;
-const MAX_LISTED_EXTRINSICS = 60;
+const MAX_LISTED_BLOCKS = 200;
+const MAX_LISTED_EXTRINSICS = 200;
 
 function shortHex(v?: string): string {
   if (!v) return "—";
