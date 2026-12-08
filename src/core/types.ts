@@ -1,7 +1,9 @@
 export interface ChainOverview {
   latestBlockHeight: number;
-  totalExtrinsics: number;
-  totalTransfers: number;
+  /** Indexer-only aggregates; `null` when running in live RPC mode. */
+  totalExtrinsics: number | null;
+  /** Indexer-only aggregates; `null` when running in live RPC mode. */
+  totalTransfers: number | null;
   totalAccounts: number;
   totalIssuance: string;
   activeBtcStakeCount: number;
@@ -47,17 +49,31 @@ export interface BtcStakeItem {
   vout: number;
   accountId: string;
   amountSat: string;
+  lockUntil?: number;
+  registeredAtBlock?: number;
   status: string;
-  registeredAtBlock: number;
+  /** Indexer-only; live RPC mode cannot enumerate removed stakes. */
   removedAtBlock?: number;
 }
 
+/**
+ * Account lookup result. In live RPC mode only the on-chain state
+ * (balance / nonce / consumers) is available; indexer statistics are
+ * populated when SubQuery is running.
+ */
 export interface AccountSummary {
+  /** Canonical `0x` hex of the AccountId32. */
   id: string;
+  source: "indexer" | "live-rpc";
+  /** SS58 rendering (live RPC mode only). */
+  ss58?: string;
   freeBalance?: string;
+  reservedBalance?: string;
   nonce?: number;
-  txCount: number;
-  minedBlockCount: number;
-  totalReward: string;
-  lastActiveBlock: number;
+  consumers?: number;
+  /** Indexer-only statistics. */
+  txCount?: number;
+  minedBlockCount?: number;
+  totalReward?: string;
+  lastActiveBlock?: number;
 }
