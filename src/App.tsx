@@ -344,7 +344,11 @@ export const App: React.FC = () => {
                 ? `${overview.totalIssuance} ${overview.tokenSymbol}`
                 : "—"
             }
-            sub="Zero-fee ML-DSA-65 runtime"
+            sub={
+              overview?.source === "indexer"
+                ? "PoW rewards issued (indexer aggregate)"
+                : "Zero-fee ML-DSA-65 runtime (balances.totalIssuance)"
+            }
             accent="emerald"
           />
           <StatCard
@@ -472,12 +476,18 @@ export const App: React.FC = () => {
                       <td className="px-5 py-3">
                         <span
                           className={`rounded px-2 py-0.5 text-[11px] ${
-                            ex.success
+                            ex.successKnown === false
+                              ? "bg-slate-500/15 text-slate-400"
+                              : ex.success
                               ? "bg-emerald-500/15 text-emerald-400"
                               : "bg-rose-500/15 text-rose-400"
                           }`}
                         >
-                          {ex.success ? "Success" : "Failed"}
+                          {ex.successKnown === false
+                            ? "Unknown"
+                            : ex.success
+                            ? "Success"
+                            : "Failed"}
                         </span>
                       </td>
                     </tr>

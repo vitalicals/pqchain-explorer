@@ -94,6 +94,9 @@ export async function fetchIndexerDashboard(endpoint: string): Promise<{
     totalExtrinsics: m?.totalExtrinsics ?? 0,
     totalTransfers: m?.totalTransfers ?? 0,
     totalAccounts: m?.totalAccounts ?? 0,
+    // NOTE: ChainMetrics tracks *reward issuance* (PoW minted), not the full
+    // `balances.totalIssuance` (which includes genesis endowments). Live RPC
+    // mode reads the authoritative totalIssuance instead.
     totalIssuance: String(m?.totalRewardsIssued ?? "0"),
     activeBtcStakeCount: m?.activeBtcStakeCount ?? 0,
     activeBtcStakeSat: String(m?.activeBtcStakeSat ?? "0"),

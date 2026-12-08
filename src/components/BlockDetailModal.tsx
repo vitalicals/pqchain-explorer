@@ -79,12 +79,18 @@ export const BlockDetailModal: React.FC<BlockDetailModalProps> = ({
                   </span>
                   <span
                     className={
-                      ex.success
+                      ex.successKnown === false
+                        ? "text-slate-400"
+                        : ex.success
                         ? "text-emerald-400"
                         : "text-rose-400"
                     }
                   >
-                    {ex.success ? "Success" : "Failed"}
+                    {ex.successKnown === false
+                      ? "Unknown"
+                      : ex.success
+                      ? "Success"
+                      : "Failed"}
                   </span>
                 </div>
               ))}

@@ -40,6 +40,8 @@ export interface ExtrinsicSummary {
   method: string;
   byteLength: number;
   success: boolean;
+  /** False for ancient blocks whose event state is pruned (status unknown). */
+  successKnown?: boolean;
   timestamp?: string;
 }
 
